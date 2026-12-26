@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Info Kuliah Jateng</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+<meta name="theme-color" content="#17305c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap">
+<style>
+:root{--bg:#e9ecf1;--kartu:#fff;--teks:#17233a;--redup:#566179;--navy:#17305c;--stabilo:#ffd23f;--link:#17305c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1726;--kartu:#19243a;--teks:#e8ecf5;--redup:#a5b0c6;--link:#b9cdfa;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--teks);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:20px 16px}
+main,header div{max-width:640px;margin:auto}
+h1{font-size:1rem;margin:0 0 12px}
+#hitung{display:flex;gap:16px;align-items:center}
+#hitung b{background:var(--stabilo);color:#17233a;font-size:3rem;font-weight:800;line-height:1;padding:14px;border-radius:6px;min-width:96px;text-align:center}
+main{padding:16px}
+input{width:100%;padding:12px;font:inherit;border:2px solid var(--redup);border-radius:8px;background:var(--kartu);color:var(--teks)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+button{font:inherit;padding:8px 14px;border:2px solid var(--link);border-radius:99px;background:none;color:var(--link);white-space:nowrap}
+button[aria-pressed=true]{background:var(--stabilo);border-color:var(--stabilo);color:#17233a;font-weight:700}
+article{background:var(--kartu);padding:14px;border-bottom:1px solid var(--bg);overflow-wrap:anywhere}
+article a{color:var(--link);font-weight:700;text-decoration:none}
+article small{display:block;color:var(--redup);margin-top:4px}
+</style></head><body>
+<header><div><h1>Info Kuliah Jateng</h1><div id="hitung">Memuat jadwal…</div></div></header>
+<main>
+<input id="cari" type="search" placeholder="Cari kampus atau jalur, mis. Unnes mandiri" aria-label="Cari">
+<nav id="filter"></nav>
+<div id="daftar"></div>
+<p id="info"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const FILTER={Semua:/./,Beasiswa:/beasiswa|kip/i,Poltekkes:/poltekkes|sipenmaru|simama/i,
+  "SNBP/SNBT":/snbp|snbt|utbk|snpmb/i,Mandiri:/mandiri/i};
+let data={item:[],jadwal:{}},aktif="Semua";
+
+function el(tag,teks,induk){const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e}
+
+function tampil(){
+  const kata=$("cari").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hasil=data.item.filter(i=>{const t=(i.sumber+" "+i.judul+" "+i.id).toLowerCase();
+    return FILTER[aktif].test(t)&&kata.every(k=>t.includes(k))});
+  $("daftar").replaceChildren();
+  hasil.slice(0,100).forEach(i=>{
+    const a=el("article","",$("daftar")),l=el("a",i.judul,a);
+    if(/^https?:/.test(i.link)){l.href=i.link;l.target="_blank";l.rel="noopener"}
+    el("small",i.sumber+", ditemukan "+i.tgl,a)});
+  if(!hasil.length)el("article","Belum ada yang cocok. Coba kata lain atau pilih Semua.",$("daftar"));
+}
+
+function hitungMundur(){
+  const hari=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+  const next=Object.entries(data.jadwal).sort().find(([t])=>t>=hari);
+  $("hitung").replaceChildren();
+  if(!next){$("hitung").textContent="Belum ada jadwal berikutnya.";return}
+  const n=Math.round((Date.parse(next[0])-Date.parse(hari))/864e5);
+  el("b",n||"!",$("hitung"));
+  el("span",(n?"hari lagi: ":"Hari ini: ")+next[1]+" ("+next[0].split("-").reverse().join("-")+")",$("hitung"));
+}
+
+Object.keys(FILTER).forEach(n=>{const b=el("button",n,$("filter"));b.setAttribute("aria-pressed",n==aktif);
+  b.onclick=()=>{aktif=n;[...$("filter").children].forEach(x=>x.setAttribute("aria-pressed",x==b));tampil()}});
+$("cari").oninput=tampil;
+
+function muat(){
+  fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+    data=d;hitungMundur();tampil();
+    $("info").textContent="Terakhir diperbarui "+new Date(d.diperbarui).toLocaleString("id-ID")+". Selalu cek ulang di situs resmi.";
+  }).catch(()=>{$("info").textContent="Data belum bisa dimuat. Jalankan workflow di GitHub, lalu buka lagi."});
+}
+muat();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)muat()});
+</script></body></html>

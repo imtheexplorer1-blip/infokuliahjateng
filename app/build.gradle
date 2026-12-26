@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' version '8.5.2' }
+
+// Alamat GitHub Pages diisi otomatis dari nama repository saat dirakit
+def repo = (System.getenv("GITHUB_REPOSITORY") ?: "username/repo").split("/")
+
+android {
+    namespace 'id.kuliahjateng'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'id.kuliahjateng'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        resValue 'string', 'alamat', "https://${repo[0].toLowerCase()}.github.io/${repo[1]}/"
+    }
+}

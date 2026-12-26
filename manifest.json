@@ -1,0 +1,3 @@
+{"name":"Info Kuliah Jateng","short_name":"Kuliah Jateng","start_url":"./","display":"standalone",
+"background_color":"#e9ecf1","theme_color":"#17305c",
+"icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
